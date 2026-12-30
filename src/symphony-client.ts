@@ -2,10 +2,9 @@ import https from "node:https";
 import crypto from "node:crypto";
 import WebSocket from "ws";
 import { EventEmitter } from "node:events";
+import { login, USER_AGENT } from "./login.js";
 
-const LOGIN_URL = "https://symphony.mywaterfurnace.com/account/login";
 const WS_URL = "wss://awlclientproxy.mywaterfurnace.com:443";
-const USER_AGENT = "homebridge-waterfurnace-symphony/1.0";
 const READ_INTERVAL_MS = 15_000;
 const WS_TIMEOUT_MS = 10_000;
 // Symphony acknowledges a write immediately but takes roughly 10-15 seconds to
@@ -135,61 +134,10 @@ export class SymphonyClient extends EventEmitter {
   }
 
   private async httpLogin(): Promise<void> {
-    return new Promise((resolve, reject) => {
-      const postData = new URLSearchParams({
-        emailaddress: this.user,
-        password: this.password,
-        op: "login",
-        redirect: "/",
-      }).toString();
-
-      const url = new URL(LOGIN_URL);
-      const options: https.RequestOptions = {
-        hostname: url.hostname,
-        port: 443,
-        path: url.pathname,
-        method: "POST",
-        headers: {
-          "Content-Type": "application/x-www-form-urlencoded",
-          "Content-Length": Buffer.byteLength(postData),
-          "User-Agent": USER_AGENT,
-          Cookie: "legal-acknowledge=yes; temp_unit=f",
-        },
-        secureOptions: crypto.constants.SSL_OP_ALLOW_UNSAFE_LEGACY_RENEGOTIATION,
-        agent: new https.Agent({
-          secureOptions: crypto.constants.SSL_OP_ALLOW_UNSAFE_LEGACY_RENEGOTIATION,
-        }),
-      };
-
-      const req = https.request(options, (res) => {
-        const cookies = res.headers["set-cookie"];
-        if (cookies) {
-          for (const cookie of cookies) {
-            const match = cookie.match(/sessionid=([^;]+)/);
-            if (match) {
-              this.sessionId = match[1];
-            }
-          }
-        }
-        // Consume response body
-        res.on("data", () => {});
-        res.on("end", () => {
-          if (this.sessionId) {
-            this.emit("log", "HTTP login successful");
-            resolve();
-          } else {
-            reject(new Error("Login failed: no session cookie received"));
-          }
-        });
-      });
-
-      req.on("error", reject);
-      req.setTimeout(WS_TIMEOUT_MS, () => {
-        req.destroy(new Error("Login request timed out"));
-      });
-      req.write(postData);
-      req.end();
-    });
+    // Drop the old session so a failed reconnect can't reuse it.
+    this.sessionId = null;
+    this.sessionId = await login(this.user, this.password);
+    this.emit("log", "HTTP login successful");
   }
 
   private async connectWebSocket(): Promise<void> {
