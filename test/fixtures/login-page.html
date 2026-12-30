@@ -1,0 +1,19 @@
+<!-- Trimmed from https://symphony.mywaterfurnace.com/account/login (December 2026). Token replaced. -->
+<div id="logindiv" style="display: block;">
+    <form novalidate="" id="loginform" name="loginform" action="/account/login" method="post"
+        class="form-horizontal">
+        <input type="hidden" name="_token" value="fixture-csrf-token" autocomplete="off">
+        <input type="hidden" name="op" value="login">
+        <input type="email" class="form-control" id="emailaddress" name="emailaddress"
+            placeholder="johndoe@gmail.com" tabindex="1" value="">
+        <input type="password" class="form-control" id="password" name="password" placeholder="secret"
+            tabindex="2">
+    </form>
+</div>
+<div id="resetdiv" style="display: none;">
+    <form novalidate="" id="loginform" name="loginform" action="https://symphony.mywaterfurnace.com/account/reset" method="post"
+        class="form-horizontal">
+        <input type="hidden" name="_token" value="fixture-csrf-token" autocomplete="off">
+        <input type="hidden" name="op" value="reset">
+    </form>
+</div>
